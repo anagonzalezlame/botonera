@@ -3,12 +3,14 @@
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'metodo' });
-  const { canal, texto, id } = req.body || {};
+  let d = req.body;
+  if (typeof d === 'string') { try { d = JSON.parse(d); } catch { d = null; } }
+  const { canal, texto, id } = d || {};
   if (typeof canal !== 'string' || !/^botonera-[\w-]{16,53}$/.test(canal) ||
-      typeof id !== 'string' || !/^[a-z0-9]{6,16}$/.test(id) ||
+      (id !== undefined && !/^[a-z0-9]{6,16}$/.test(id)) ||
       typeof texto !== 'string' || !texto.trim() || texto.length > 120)
     return res.status(400).json({ error: 'datos' });
-  // Los mismos botones que arma index.html en el envío directo.
+  // Los mismos botones que arma index.html en el envío directo. Sin id (versión anterior de la página), va sin botones.
   const boton = (label, r) => ({ action: 'http', label, method: 'POST', clear: true,
     url: `https://${req.headers.host}/api/visto`,
     headers: { 'Content-Type': 'application/json' },
@@ -18,7 +20,7 @@ module.exports = async (req, res) => {
       method: 'POST',
       signal: AbortSignal.timeout(7000),
       body: JSON.stringify({ topic: canal, title: 'Botonera', message: texto, priority: 4,
-        actions: [boton('Visto', 'visto'), boton('Voy', 'voy')] }),
+        actions: id ? [boton('Visto', 'visto'), boton('Voy', 'voy')] : undefined }),
     });
     return res.status(r.ok ? 200 : r.status).json({ ok: r.ok });
   } catch {

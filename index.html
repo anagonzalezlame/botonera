@@ -156,7 +156,7 @@ const D=()=>({name:'¿Qué necesitás?',case:C.Chicle,wa:'',nt:'',who:'',now:tru
 ['Comer o tomar','Necesito comer o tomar algo','Alcanzame algo simple, sin preguntarme mucho.','taza','Celeste']
 ].map(([l,m,d,i,k])=>({l,m,d,i,k:K[k]}))});
 const str=(v,n)=>String(v??'').slice(0,n),hex=(v,f)=>/^#[0-9a-f]{6}$/i.test(v)?v:f;
-const chan=v=>str(v,200).trim().replace(/\/+$/,'').split('/').pop().replace(/[^\w-]/g,'').slice(0,62);
+const chan=v=>str(v,200).trim().replace(/\/+$/,'').split('/').pop().replace(/[^\w-]/g,'').slice(0,62).replace(/^botonera-.*/i,x=>x.toLowerCase());
 const clean=o=>{if(!o||!Array.isArray(o.b)||!o.b.length)throw 0;return{name:str(o.name,30),case:hex(o.case,C.Chicle),wa:str(o.wa,24),nt:chan(o.nt),who:str(o.who,20),now:o.now!==false,auto:o.auto===true,v:2,dim:typeof o.dim=='boolean'?o.dim:null,b:o.b.slice(0,18).map(x=>({l:str(x.l,16),m:str(x.m,120),d:str(x.d,200),i:Object.hasOwn(I,x.i)?x.i:'estrella',k:hex(x.k,K.Rosa)}))}};
 let s,edit=false,cur=0,undo=null,tt;
 try{s=clean(JSON.parse(localStorage.getItem(KEY)));if(s.case=='#f48fb8')s.case=C.Chicle}catch{s=D()}
@@ -208,7 +208,7 @@ async function push(text){
  let r=await go('https://ntfy.sh/',JSON.stringify({topic:s.nt,title:'Botonera',message:text,priority:4,actions:[btn('Visto','visto'),btn('Voy','voy')]}));
  if(typeof r=='string'||r==429){const v=await go('api/avisar',JSON.stringify({canal:s.nt,texto:text.slice(0,120),id}),{'Content-Type':'application/json'});if(v!=404&&v!=405)r=v}
  if(r>=200&&r<300){pend={id,nt:to,t:Date.now(),run:mine};keep();$('ans').hidden=true;listen();return''}
- return r==429?'ntfy llegó a su límite de envíos':r==400?'revisá el nombre del canal':r==504?'ntfy no respondió':r=='red'?'algo bloquea la conexión':r=='demora'?'ntfy no respondió a tiempo':'ntfy lo rechazó, código '+r}
+ return r==429?'ntfy llegó a su límite de envíos':r==400?(/^botonera-[\w-]{16,53}$/.test(to)?'el servidor no aceptó el aviso':'el canal está incompleto, tiene que ser botonera- y el código entero'):r==504?'ntfy no respondió':r=='red'?'algo bloquea la conexión':r=='demora'?'ntfy no respondió a tiempo':'ntfy lo rechazó, código '+r}
 function count(){let n=3;const stop=()=>{clearInterval(cd);cd=0;bar('Aviso cancelado','Avisar',send)};
  bar('Avisando en '+n+'…','Cancelar',stop);cd=setInterval(()=>--n?bar('Avisando en '+n+'…','Cancelar',stop):send(),1000)}
 async function send(){clearInterval(cd);cd=0;const id=++run;bar('Enviando el aviso…');const no=await push(note);
