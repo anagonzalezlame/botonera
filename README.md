@@ -1,6 +1,6 @@
 # Mi botonera
 
-Página web para el celular con nueve botones que muestran, dicen en voz alta o mandan por WhatsApp un mensaje corto.
+Página web para el celular con nueve botones que muestran, dicen en voz alta o mandan un mensaje corto por WhatsApp o como notificación de ntfy.
 
 Los textos, íconos, colores y orden se cambian desde "Personalizar" y se guardan solo en el navegador de cada celular.
 
