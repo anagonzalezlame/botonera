@@ -182,15 +182,15 @@ function say(x){msg=[x.m||x.l,x.d].filter(Boolean).join('\n');$('show').style.se
 // Avisos por ntfy: cuenta regresiva para poder cancelar, y siempre se muestra si salió o no.
 let note='',cd=0,run=0;
 const bar=(m,b,f)=>{const[a,c]=$('nt').children;a.textContent=m;c.hidden=!b;c.textContent=b||'';c.onclick=f||null};
-// Devuelve '' si salió o el motivo si no. Si falla la conexión, prueba una segunda vez con el envío de texto simple.
+// Devuelve '' si salió o el motivo si no. Si falla la conexión, lo manda a través del servidor del sitio (api/avisar.js).
 async function push(text){
- const go=async(url,body)=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),8000);
-  try{return(await fetch(url,{method:'POST',signal:c.signal,body})).status}catch(e){return e.name=='AbortError'?'demora':'red'}finally{clearTimeout(k)}};
+ const go=async(url,body,headers)=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),8000);
+  try{return(await fetch(url,{method:'POST',signal:c.signal,body,headers})).status}catch(e){return e.name=='AbortError'?'demora':'red'}finally{clearTimeout(k)}};
  if(!navigator.onLine)return'sin internet';
  let r=await go('https://ntfy.sh/',JSON.stringify({topic:s.nt,title:'Botonera',message:text,priority:4}));
- if(r=='red')r=await go('https://ntfy.sh/'+s.nt+'?title=Botonera&priority=4',text);
+ if(typeof r=='string'||r==429){const v=await go('api/avisar',JSON.stringify({canal:s.nt,texto:text.slice(0,120)}),{'Content-Type':'application/json'});if(v!=404&&v!=405)r=v}
  if(r>=200&&r<300)return'';
- return r==429?'ntfy llegó a su límite de envíos':r=='red'?'algo bloquea la conexión con ntfy.sh':r=='demora'?'ntfy no respondió a tiempo':'ntfy lo rechazó, código '+r}
+ return r==429?'ntfy llegó a su límite de envíos':r==400?'revisá el nombre del canal':r==504?'ntfy no respondió':r=='red'?'algo bloquea la conexión':r=='demora'?'ntfy no respondió a tiempo':'ntfy lo rechazó, código '+r}
 function count(){let n=3;const stop=()=>{clearInterval(cd);cd=0;bar('Aviso cancelado','Avisar',send)};
  bar('Avisando en '+n+'…','Cancelar',stop);cd=setInterval(()=>--n?bar('Avisando en '+n+'…','Cancelar',stop):send(),1000)}
 async function send(){clearInterval(cd);cd=0;const id=++run;bar('Enviando el aviso…');const no=await push(note);
