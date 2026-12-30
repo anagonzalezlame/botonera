@@ -39,6 +39,7 @@ h1{font:400 clamp(32px,9.5vw,42px)/1.1 'Leckerli One','Baloo 2',cursive;margin:6
 .key i svg{width:17px}
 .add{--k:var(--sheet)}
 #editbar{padding:0 16px 28px}
+#ans{display:block;width:calc(100% - 32px);max-width:436px;margin:30px auto -14px;border:0;border-radius:25px;padding:12px 18px;background:var(--ink);color:var(--bg);font-weight:700;font-size:18px}
 .hint{text-align:center;margin:0 0 8px;font-size:16px}
 dialog{border:0;padding:0;color:var(--ink);background:var(--sheet);max-width:none;max-height:none}
 dialog::backdrop{background:#2a0c1e80}
@@ -83,6 +84,7 @@ fieldset{border:0;padding:0;margin:16px 0 0}
 <main><div class="top"><svg class="bow" viewBox="0 0 104 58" aria-hidden="true"><path fill="#d6367f" d="M46 28 30 54l12-2 6 6 6-26zM58 28l16 26-12-2-6 6-6-26z"/><path fill="#fff" d="M52 26C40 8 16-2 7 7c-7 8-6 30 2 36 10 6 32-4 43-17C63 39 85 49 95 43c8-6 9-28 2-36-9-9-33 1-45 19z"/><path fill="#ffc4dc" d="M46 26C36 17 22 13 16 18c-3 5-2 11 2 14 7 2 19-1 28-6zM58 26c10-9 24-13 30-8 3 5 2 11-2 14-7 2-19-1-28-6z"/><rect x="41" y="15" width="22" height="22" rx="9" fill="#d6367f"/></svg>
 <h1 id="name"></h1>
 <div class="tools"><button id="dim" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/></svg>Luz baja</button><button id="edit" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg><span>Personalizar</span></button></div></div>
+<div role="status"><button id="ans" hidden></button></div>
 <div class="grid" id="grid"></div>
 <div id="editbar" hidden><p class="hint">Tocá un botón para cambiarlo.</p><div class="tools"><button id="general">Nombre, color y más</button></div></div></main>
 
@@ -106,6 +108,7 @@ fieldset{border:0;padding:0;margin:16px 0 0}
  <small>Con código de país. Si queda vacío, WhatsApp pregunta a quién mandarlo.</small>
  <label for="gt">Canal de avisos de ntfy (opcional)</label><input id="gt" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
  <small>Manda una notificación a quien esté en ese canal. El nombre funciona como una clave: no lo compartas.</small>
+ <label for="gq">Quién recibe los avisos (opcional)</label><input id="gq" maxlength="20" autocomplete="off">
  <label class="check" for="gs"><input type="checkbox" id="gs">Avisar apenas toco un botón</label>
  <div class="row one"><button class="b" id="test">Mandar aviso de prueba</button></div>
  <label class="check" for="ga"><input type="checkbox" id="ga">Decir el mensaje apenas toco un botón</label>
@@ -141,7 +144,7 @@ const SH=(()=>{let p='',n=10;for(let j=0;j<=n;j++){const a=j/n*Math.PI*2,x=(50+4
 const names={oido:'Oído tachado',sol:'Luz',globo:'Globo de diálogo',luna:'Luna',puerta:'Puerta',mano:'Mano',corazon:'Corazón',espiral:'Espiral',taza:'Taza',auris:'Auriculares',nube:'Nube',estrella:'Estrella',flor:'Flor',gato:'Gato',cama:'Cama',gota:'Gota',casa:'Casa',mono:'Moño'};
 const K={Rosa:'#ff9fc6',Lila:'#cfaef5',Amarillo:'#ffe07d',Celeste:'#9dd6f7',Durazno:'#ffbd9a',Menta:'#a4e6cc',Coral:'#ff9d9d',Azul:'#a9b8fa',Crema:'#fbe8d3'};
 const C={Chicle:'#ff8fbd',Lavanda:'#b998e6',Celeste:'#7dbfe8',Durazno:'#f7a582',Cereza:'#f5739b'};
-const D=()=>({name:'¿Qué necesitás?',case:C.Chicle,wa:'',nt:'',now:true,auto:false,v:2,dim:null,b:[
+const D=()=>({name:'¿Qué necesitás?',case:C.Chicle,wa:'',nt:'',who:'',now:true,auto:false,v:2,dim:null,b:[
 ['Sonidos','Necesito un descanso de sonidos','Bajemos el volumen o vamos a un lugar más tranquilo.','oido','Rosa'],
 ['Luces','Necesito un descanso de luces','Bajemos las luces o vamos a un lugar más oscuro.','sol','Amarillo'],
 ['Sin palabras','Ahora me cuesta hablar','Preguntame cosas de sí o no, o escribime.','globo','Lila'],
@@ -153,8 +156,8 @@ const D=()=>({name:'¿Qué necesitás?',case:C.Chicle,wa:'',nt:'',now:true,auto:
 ['Comer o tomar','Necesito comer o tomar algo','Alcanzame algo simple, sin preguntarme mucho.','taza','Celeste']
 ].map(([l,m,d,i,k])=>({l,m,d,i,k:K[k]}))});
 const str=(v,n)=>String(v??'').slice(0,n),hex=(v,f)=>/^#[0-9a-f]{6}$/i.test(v)?v:f;
-const chan=v=>str(v,200).trim().replace(/\/+$/,'').split('/').pop().replace(/[^\w-]/g,'').slice(0,64);
-const clean=o=>{if(!o||!Array.isArray(o.b)||!o.b.length)throw 0;return{name:str(o.name,30),case:hex(o.case,C.Chicle),wa:str(o.wa,24),nt:chan(o.nt),now:o.now!==false,auto:o.auto===true,v:2,dim:typeof o.dim=='boolean'?o.dim:null,b:o.b.slice(0,18).map(x=>({l:str(x.l,16),m:str(x.m,120),d:str(x.d,200),i:Object.hasOwn(I,x.i)?x.i:'estrella',k:hex(x.k,K.Rosa)}))}};
+const chan=v=>str(v,200).trim().replace(/\/+$/,'').split('/').pop().replace(/[^\w-]/g,'').slice(0,62);
+const clean=o=>{if(!o||!Array.isArray(o.b)||!o.b.length)throw 0;return{name:str(o.name,30),case:hex(o.case,C.Chicle),wa:str(o.wa,24),nt:chan(o.nt),who:str(o.who,20),now:o.now!==false,auto:o.auto===true,v:2,dim:typeof o.dim=='boolean'?o.dim:null,b:o.b.slice(0,18).map(x=>({l:str(x.l,16),m:str(x.m,120),d:str(x.d,200),i:Object.hasOwn(I,x.i)?x.i:'estrella',k:hex(x.k,K.Rosa)}))}};
 let s,edit=false,cur=0,undo=null,tt;
 try{s=clean(JSON.parse(localStorage.getItem(KEY)));if(s.case=='#f48fb8')s.case=C.Chicle}catch{s=D()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{toast('Este navegador no deja guardar los cambios')}};
@@ -183,18 +186,33 @@ function say(x){msg=[x.m||x.l,x.d].filter(Boolean).join('\n');$('show').style.se
 let note='',cd=0,run=0;
 const bar=(m,b,f)=>{const[a,c]=$('nt').children;a.textContent=m;c.hidden=!b;c.textContent=b||'';c.onclick=f||null};
 // Devuelve '' si salió o el motivo si no. Si falla la conexión, lo manda a través del servidor del sitio (api/avisar.js).
+// Respuesta de quien recibe: se escucha en el canal terminado en "-r" y, si está bloqueado, se consulta a api/visto.js.
+const PK='botonera-espera',WAIT=36e5;let pend=null,ear=null,ask=0;
+try{const p=JSON.parse(localStorage.getItem(PK));if(p&&/^[a-z0-9]{6,16}$/.test(p.id)&&p.nt==chan(p.nt)&&Date.now()-p.t<WAIT)pend=p}catch{}
+const keep=()=>{try{pend?localStorage.setItem(PK,JSON.stringify(pend)):localStorage.removeItem(PK)}catch{}};
+const deaf=()=>{ear?.close();ear=null;clearInterval(ask);ask=0};
+function answer(x){const m=s.who?s.who+(x=='voy'?' ya va':' lo vio'):x=='voy'?'Ya va para ahí':'Ya vieron tu aviso',here=$('show').open&&pend.run==run;pend=null;keep();deaf();
+ $('ans').textContent=m;$('ans').hidden=false;if(here)bar(m);else if(document.querySelector('dialog[open]'))toast(m)}
+function listen(){deaf();if(!pend)return;const me=pend,got=l=>{const[i,x]=String(l).split(' ');if(me==pend&&i==me.id&&(x=='visto'||x=='voy'))answer(x)};
+ const old=()=>{if(Date.now()-me.t<WAIT)return false;pend=null;keep();deaf();return true};
+ const poll=()=>{if(ask||me!=pend)return;const f=async()=>{if(document.hidden||old())return;try{const q=await fetch('api/visto?canal='+me.nt+'&id='+me.id);if(q.ok){const{r}=await q.json();if(r)got(me.id+' '+r)}}catch{}};ask=setInterval(f,6000);f()};
+ try{ear=new EventSource('https://ntfy.sh/'+me.nt+'-r/sse?since=1h');ear.onmessage=e=>{try{got(JSON.parse(e.data).message)}catch{}};ear.onerror=()=>{ear?.close();ear=null;poll()}}catch{poll()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)listen()});
+$('ans').onclick=()=>$('ans').hidden=true;
 async function push(text){
  const go=async(url,body,headers)=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),8000);
   try{return(await fetch(url,{method:'POST',signal:c.signal,body,headers})).status}catch(e){return e.name=='AbortError'?'demora':'red'}finally{clearTimeout(k)}};
  if(!navigator.onLine)return'sin internet';
- let r=await go('https://ntfy.sh/',JSON.stringify({topic:s.nt,title:'Botonera',message:text,priority:4}));
- if(typeof r=='string'||r==429){const v=await go('api/avisar',JSON.stringify({canal:s.nt,texto:text.slice(0,120)}),{'Content-Type':'application/json'});if(v!=404&&v!=405)r=v}
- if(r>=200&&r<300)return'';
+ const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>(x%36).toString(36)).join(''),mine=run,to=s.nt;
+ const btn=(label,x)=>({action:'http',label,method:'POST',clear:true,url:new URL('api/visto',location.href).href,headers:{'Content-Type':'application/json'},body:JSON.stringify({canal:to,id,r:x})});
+ let r=await go('https://ntfy.sh/',JSON.stringify({topic:s.nt,title:'Botonera',message:text,priority:4,actions:[btn('Visto','visto'),btn('Voy','voy')]}));
+ if(typeof r=='string'||r==429){const v=await go('api/avisar',JSON.stringify({canal:s.nt,texto:text.slice(0,120),id}),{'Content-Type':'application/json'});if(v!=404&&v!=405)r=v}
+ if(r>=200&&r<300){pend={id,nt:to,t:Date.now(),run:mine};keep();$('ans').hidden=true;listen();return''}
  return r==429?'ntfy llegó a su límite de envíos':r==400?'revisá el nombre del canal':r==504?'ntfy no respondió':r=='red'?'algo bloquea la conexión':r=='demora'?'ntfy no respondió a tiempo':'ntfy lo rechazó, código '+r}
 function count(){let n=3;const stop=()=>{clearInterval(cd);cd=0;bar('Aviso cancelado','Avisar',send)};
  bar('Avisando en '+n+'…','Cancelar',stop);cd=setInterval(()=>--n?bar('Avisando en '+n+'…','Cancelar',stop):send(),1000)}
 async function send(){clearInterval(cd);cd=0;const id=++run;bar('Enviando el aviso…');const no=await push(note);
- if(id==run)no?bar('No salió: '+no,'Reintentar',send):bar('Aviso enviado');else if(no)toast('No salió el aviso: '+no)}
+ if(id==run)no?bar('No salió: '+no,'Reintentar',send):bar('Aviso enviado, esperando respuesta');else if(no)toast('No salió el aviso: '+no)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&cd)send()});
 $('show').addEventListener('close',()=>{if(cd){clearInterval(cd);cd=0;toast('No se mandó el aviso')}run++});
 let tts=null,talking=0;
@@ -222,19 +240,19 @@ for(const[f,k]of[['fl','l'],['fm','m'],['fd','d']])$(f).oninput=e=>{s.b[cur][k]=
 const move=d=>{const[x]=s.b.splice(cur,1);cur+=d;s.b.splice(cur,0,x);save();draw();mv();toast('Ahora está en el lugar '+(cur+1))};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 $('del').onclick=()=>{const old=structuredClone(s);s.b.splice(cur,1);save();draw();$('ed').close();toast('Botón borrado',old)};
-$('general').onclick=()=>{$('gn').value=s.name;$('gw').value=s.wa;$('ga').checked=s.auto;$('gt').value=s.nt;$('gs').checked=s.now;$('gx').value='';swatch($('gc'),C,()=>s.case,c=>s.case=c);$('gen').showModal();$('gen').scrollTop=0};
-$('gn').oninput=e=>{s.name=e.target.value;save();draw()};$('gt').oninput=e=>{s.nt=chan(e.target.value);save()};$('gs').onchange=e=>{s.now=e.target.checked;save()};
-$('test').onclick=async()=>{if(!s.nt)return toast('Primero escribí el canal');const no=await push('Aviso de prueba');toast(no?'No salió: '+no:'Aviso de prueba enviado')};
+$('general').onclick=()=>{$('gn').value=s.name;$('gw').value=s.wa;$('ga').checked=s.auto;$('gt').value=s.nt;$('gs').checked=s.now;$('gq').value=s.who;$('gx').value='';swatch($('gc'),C,()=>s.case,c=>s.case=c);$('gen').showModal();$('gen').scrollTop=0};
+$('gn').oninput=e=>{s.name=e.target.value;save();draw()};$('gt').oninput=e=>{s.nt=chan(e.target.value);save()};$('gq').oninput=e=>{s.who=e.target.value;save()};$('gs').onchange=e=>{s.now=e.target.checked;save()};
+$('test').onclick=async()=>{if(!s.nt)return toast('Primero escribí el canal');const no=await push('Aviso de prueba');toast(no?'No salió: '+no:'Aviso de prueba enviado. Tocá Visto en la notificación')};
 $('ga').onchange=e=>{s.auto=e.target.checked;save()};$('gw').oninput=e=>{s.wa=e.target.value;save()};
 $('exp').onclick=async()=>{const t=JSON.stringify(s);if(!await copy(t,'Código copiado')){$('gx').value=t;$('gx').select();toast('Copialo a mano desde el cuadro')}};
 $('imp').onclick=()=>{try{const n=clean(JSON.parse($('gx').value)),old=structuredClone(s);s=n;save();draw();$('gen').close();toast('Botonera cargada',old)}catch{toast('Ese código no sirve. Copialo entero.')}};
-$('reset').onclick=()=>{const old=structuredClone(s);s=D();s.dim=old.dim;s.wa=old.wa;s.nt=old.nt;s.now=old.now;s.auto=old.auto;save();draw();$('gen').close();toast('Volvieron los originales',old)};
+$('reset').onclick=()=>{const old=structuredClone(s);s=D();s.dim=old.dim;s.wa=old.wa;s.nt=old.nt;s.who=old.who;s.now=old.now;s.auto=old.auto;save();draw();$('gen').close();toast('Volvieron los originales',old)};
 $('dim').onclick=()=>{s.dim=!isDim();save();draw()};
 $('edit').onclick=()=>{edit=!edit;draw()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{if(d.contains($('toast')))document.body.append($('toast'))}));
 document.querySelectorAll('.sheet').forEach(d=>d.addEventListener('click',e=>{if(e.target==d&&e.clientY<d.getBoundingClientRect().top)d.close()}));
 mq.addEventListener('change',draw);const mo=new MutationObserver(draw);mo.observe(document.documentElement,{attributeFilter:['data-theme']});
-draw();
+draw();if(pend){pend.run=-1;listen()}
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }</script></body></html>
