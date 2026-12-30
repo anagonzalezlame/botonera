@@ -182,12 +182,19 @@ function say(x){msg=[x.m||x.l,x.d].filter(Boolean).join('\n');$('show').style.se
 // Avisos por ntfy: cuenta regresiva para poder cancelar, y siempre se muestra si salió o no.
 let note='',cd=0,run=0;
 const bar=(m,b,f)=>{const[a,c]=$('nt').children;a.textContent=m;c.hidden=!b;c.textContent=b||'';c.onclick=f||null};
-async function push(text){const c=new AbortController(),k=setTimeout(()=>c.abort(),10000);
- try{const q=await fetch('https://ntfy.sh/',{method:'POST',keepalive:true,signal:c.signal,body:JSON.stringify({topic:s.nt,title:'Botonera',message:text,priority:4})});return q.ok}catch{return false}finally{clearTimeout(k)}}
+// Devuelve '' si salió o el motivo si no. Si falla la conexión, prueba una segunda vez con el envío de texto simple.
+async function push(text){
+ const go=async(url,body)=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),8000);
+  try{return(await fetch(url,{method:'POST',signal:c.signal,body})).status}catch(e){return e.name=='AbortError'?'demora':'red'}finally{clearTimeout(k)}};
+ if(!navigator.onLine)return'sin internet';
+ let r=await go('https://ntfy.sh/',JSON.stringify({topic:s.nt,title:'Botonera',message:text,priority:4}));
+ if(r=='red')r=await go('https://ntfy.sh/'+s.nt+'?title=Botonera&priority=4',text);
+ if(r>=200&&r<300)return'';
+ return r==429?'ntfy llegó a su límite de envíos':r=='red'?'algo bloquea la conexión con ntfy.sh':r=='demora'?'ntfy no respondió a tiempo':'ntfy lo rechazó, código '+r}
 function count(){let n=3;const stop=()=>{clearInterval(cd);cd=0;bar('Aviso cancelado','Avisar',send)};
  bar('Avisando en '+n+'…','Cancelar',stop);cd=setInterval(()=>--n?bar('Avisando en '+n+'…','Cancelar',stop):send(),1000)}
-async function send(){clearInterval(cd);cd=0;const id=++run;bar('Enviando el aviso…');const ok=await push(note);
- if(id==run)ok?bar('Aviso enviado'):bar('No salió el aviso','Reintentar',send);else if(!ok)toast('No salió el aviso')}
+async function send(){clearInterval(cd);cd=0;const id=++run;bar('Enviando el aviso…');const no=await push(note);
+ if(id==run)no?bar('No salió: '+no,'Reintentar',send):bar('Aviso enviado');else if(no)toast('No salió el aviso: '+no)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&cd)send()});
 $('show').addEventListener('close',()=>{if(cd){clearInterval(cd);cd=0;toast('No se mandó el aviso')}run++});
 let tts=null,talking=0;
@@ -217,7 +224,7 @@ $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 $('del').onclick=()=>{const old=structuredClone(s);s.b.splice(cur,1);save();draw();$('ed').close();toast('Botón borrado',old)};
 $('general').onclick=()=>{$('gn').value=s.name;$('gw').value=s.wa;$('ga').checked=s.auto;$('gt').value=s.nt;$('gs').checked=s.now;$('gx').value='';swatch($('gc'),C,()=>s.case,c=>s.case=c);$('gen').showModal();$('gen').scrollTop=0};
 $('gn').oninput=e=>{s.name=e.target.value;save();draw()};$('gt').oninput=e=>{s.nt=chan(e.target.value);save()};$('gs').onchange=e=>{s.now=e.target.checked;save()};
-$('test').onclick=async()=>{if(!s.nt)return toast('Primero escribí el canal');toast(await push('Aviso de prueba')?'Aviso de prueba enviado':'No salió el aviso')};
+$('test').onclick=async()=>{if(!s.nt)return toast('Primero escribí el canal');const no=await push('Aviso de prueba');toast(no?'No salió: '+no:'Aviso de prueba enviado')};
 $('ga').onchange=e=>{s.auto=e.target.checked;save()};$('gw').oninput=e=>{s.wa=e.target.value;save()};
 $('exp').onclick=async()=>{const t=JSON.stringify(s);if(!await copy(t,'Código copiado')){$('gx').value=t;$('gx').select();toast('Copialo a mano desde el cuadro')}};
 $('imp').onclick=()=>{try{const n=clean(JSON.parse($('gx').value)),old=structuredClone(s);s=n;save();draw();$('gen').close();toast('Botonera cargada',old)}catch{toast('Ese código no sirve. Copialo entero.')}};
